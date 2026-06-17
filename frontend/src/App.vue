@@ -28,7 +28,7 @@
 
     <!-- Learn -->
     <div v-if="activeTab === 'learn'" class="grid grid-cols-2 gap-4">
-      <div class="bg-gray-900 rounded-xl p-4 flex flex-col items-center gap-4">
+      <div class="bg-gray-900 rounded-xl p-4 flex flex-col items-center gap-4 relative overflow-hidden">
         <h3 class="text-purple-300 font-bold">猜盲文</h3>
         <div v-if="!store.quizChar">
           <button @click="store.generateQuiz()" class="bg-purple-500 px-6 py-3 rounded-lg text-lg hover:bg-purple-400">
@@ -47,6 +47,41 @@
           </div>
           <button @click="store.checkQuizAnswer()" class="bg-purple-500 px-6 py-2 rounded hover:bg-purple-400">确认</button>
         </div>
+
+        <Transition name="feedback">
+          <div v-if="store.feedbackVisible"
+            class="absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 rounded-xl"
+            :class="store.feedbackCorrect ? 'bg-green-900/95' : 'bg-red-900/95'">
+            <div class="text-6xl font-bold select-none"
+              :class="store.feedbackCorrect ? 'text-green-300 animate-bounce' : 'text-red-300 animate-pulse'">
+              {{ store.feedbackCorrect ? '✓ 正确' : '✗ 错误' }}
+            </div>
+            <div class="text-white text-center leading-relaxed max-w-sm">
+              {{ store.feedbackText }}
+            </div>
+            <div class="flex gap-4 items-start">
+              <div class="flex flex-col items-center gap-1">
+                <div class="text-xs text-gray-300">正确答案</div>
+                <div class="p-2 bg-gray-800 rounded-lg">
+                  <BrailleCell :dots="store.feedbackExpected" :size="32" />
+                </div>
+                <div class="text-xs text-green-300">点 {{ store.feedbackExpected.join('-') || '无' }}</div>
+              </div>
+              <div v-if="!store.feedbackCorrect" class="flex flex-col items-center gap-1">
+                <div class="text-xs text-gray-300">你的选择</div>
+                <div class="p-2 bg-gray-800 rounded-lg">
+                  <BrailleCell :dots="store.feedbackActual" :size="32" />
+                </div>
+                <div class="text-xs text-red-300">点 {{ store.feedbackActual.join('-') || '无' }}</div>
+              </div>
+            </div>
+            <button @click="store.proceedAfterFeedback()"
+              class="mt-2 px-6 py-2 rounded-lg text-white font-medium"
+              :class="store.feedbackCorrect ? 'bg-green-600 hover:bg-green-500' : 'bg-red-600 hover:bg-red-500'">
+              继续下一题
+            </button>
+          </div>
+        </Transition>
       </div>
       <div class="bg-gray-900 rounded-xl p-4">
         <div class="flex justify-between mb-2">
@@ -66,6 +101,19 @@
             <div class="text-2xl font-bold text-purple-400">{{ store.score.total ? Math.round(store.score.correct / store.score.total * 100) : 0 }}%</div>
             <div class="text-xs text-gray-400">正确率</div>
           </div>
+        </div>
+        <div class="mb-3 p-3 bg-gray-800 rounded-lg space-y-2">
+          <h4 class="text-sm text-purple-300 font-bold mb-1">反馈设置</h4>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="text-sm text-gray-300">震动反馈</span>
+            <input type="checkbox" v-model="store.enableVibration"
+              class="w-5 h-5 rounded accent-purple-500 cursor-pointer" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="text-sm text-gray-300">视觉提示与文字说明</span>
+            <input type="checkbox" v-model="store.enableVisualFeedback"
+              class="w-5 h-5 rounded accent-purple-500 cursor-pointer" />
+          </label>
         </div>
         <div class="space-y-1 max-h-48 overflow-y-auto">
           <div v-for="(h, i) in store.history.slice(0, 20)" :key="i"

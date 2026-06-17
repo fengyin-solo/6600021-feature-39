@@ -11,6 +11,13 @@ export const useBrailleStore = defineStore('braille', () => {
   const selectedDots = ref<number[]>([])
   const score = ref({ correct: 0, total: 0 })
   const history = ref<{ input: string; correct: boolean }[]>([])
+  const enableVibration = ref(true)
+  const enableVisualFeedback = ref(true)
+  const feedbackVisible = ref(false)
+  const feedbackCorrect = ref(false)
+  const feedbackText = ref('')
+  const feedbackExpected = ref<number[]>([])
+  const feedbackActual = ref<number[]>([])
 
   const brailleUnicode = computed(() =>
     brailleOutput.value.map(d => dotsToUnicode(d)).join('')
@@ -37,12 +44,41 @@ export const useBrailleStore = defineStore('braille', () => {
     else selectedDots.value.push(dot)
   }
 
+  function showFeedback(correct: boolean, expected: number[], actual: number[]) {
+    feedbackCorrect.value = correct
+    feedbackExpected.value = expected
+    feedbackActual.value = actual
+    if (correct) {
+      feedbackText.value = `正确！「${quizChar.value}」的盲文就是点 ${expected.join('-')}。`
+    } else {
+      feedbackText.value = `错误。「${quizChar.value}」的正确盲文是点 ${expected.join('-')}，你选了点 ${actual.join('-') || '（无）'}。`
+    }
+    feedbackVisible.value = true
+  }
+
+  function hideFeedback() {
+    feedbackVisible.value = false
+  }
+
   function checkQuizAnswer() {
-    const correct = JSON.stringify([...selectedDots.value].sort()) === JSON.stringify([...(BRAILLE_MAP[quizChar.value] || [])].sort())
+    const expected = [...(BRAILLE_MAP[quizChar.value] || [])].sort()
+    const actual = [...selectedDots.value].sort()
+    const correct = JSON.stringify(actual) === JSON.stringify(expected)
     score.value.total++
     if (correct) score.value.correct++
     history.value.unshift({ input: quizChar.value, correct })
-    if (navigator.vibrate) navigator.vibrate(correct ? 100 : [100, 50, 100])
+    if (enableVibration.value && navigator.vibrate) {
+      navigator.vibrate(correct ? 100 : [100, 50, 100])
+    }
+    if (enableVisualFeedback.value) {
+      showFeedback(correct, BRAILLE_MAP[quizChar.value] || [], selectedDots.value)
+    } else {
+      generateQuiz()
+    }
+  }
+
+  function proceedAfterFeedback() {
+    hideFeedback()
     generateQuiz()
   }
 
@@ -63,7 +99,9 @@ export const useBrailleStore = defineStore('braille', () => {
 
   return {
     inputText, brailleOutput, learnMode, quizChar, selectedDots, score, history,
+    enableVibration, enableVisualFeedback,
+    feedbackVisible, feedbackCorrect, feedbackText, feedbackExpected, feedbackActual,
     brailleUnicode, translate, reverseTranslate, generateQuiz, toggleDot,
-    checkQuizAnswer, resetScore, exportPDF
+    checkQuizAnswer, resetScore, exportPDF, hideFeedback, proceedAfterFeedback
   }
 })

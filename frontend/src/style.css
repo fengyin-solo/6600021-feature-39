@@ -1,2 +1,15 @@
 @tailwind base; @tailwind components; @tailwind utilities;
 body { margin: 0; background: #030712; color: white; font-family: system-ui, sans-serif; }
+
+.feedback-enter-active,
+.feedback-leave-active {
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.feedback-enter-from {
+  opacity: 0;
+  transform: scale(0.96);
+}
+.feedback-leave-to {
+  opacity: 0;
+  transform: scale(1.02);
+}
